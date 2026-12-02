@@ -11,7 +11,7 @@ by Eason (Yixuan) Zhang
 
 Most studies on screen time and sleep ask people how much they used their phones, and people are not good at estimating their own screen time. I often feel I only picked up my phone for a few minutes after finishing work, and then it's already 1 am. In this project, phone use is measured by the phone's own sensors instead, which gives a more objective picture. I am also interested in a case I see in real life: some people sleep enough hours but still feel tired the next day.
 
-The data comes from the **UCSD ExtraSensory dataset**. 60 people used their own phones (and some also a smartwatch) for about a week in 2015–2016. Every minute, the app recorded about 20 seconds of sensor data and turned it into summary features. People also labeled what they were doing, such as sleeping, and could optionally report their mood.
+The data comes from the **[UCSD ExtraSensory dataset](http://extrasensory.ucsd.edu/)**. 60 people used their own phones (and some also a smartwatch) for about a week in 2015–2016. Every minute, the app recorded about 20 seconds of sensor data and turned it into summary features. People also labeled what they were doing, such as sleeping, and could optionally report their mood.
 
 - The main data has **377,346 rows**, one row per person per minute, and 278 columns.
 - A separate mood file has the same rows with 49 mood columns. Only 37 of the 60 people ever reported a mood.
