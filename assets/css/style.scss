@@ -1,0 +1,26 @@
+---
+---
+
+@import "jekyll-theme-minimal";
+
+/* wider layout: left column 270px, content 850px */
+.wrapper {
+  width: 1200px;
+}
+
+section {
+  width: 850px;
+}
+
+/* on narrower screens, stack the left column above the content */
+@media print, screen and (max-width: 1240px) {
+  .wrapper {
+    width: auto;
+    margin: 0 20px;
+  }
+  header, section, footer {
+    float: none;
+    position: static;
+    width: auto;
+  }
+}
