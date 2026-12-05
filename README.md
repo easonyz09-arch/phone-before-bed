@@ -159,7 +159,15 @@ Given the results and the plot above, I fail to reject the null hypothesis at th
 
 ## Framing a Prediction Problem
 
-*Coming soon.*
+I plan to predict how long a person sleeps each night (`sleep_hours`). This is a regression problem because sleep length is a continuous value. I chose it because it is the objective half of my question: whether what happens before bed correlates with how long people sleep. Sleep length is not a column in the original data, so it is calculated from `label:SLEEPING` as described in the data cleaning step: for each night, it is the time from the first minute labeled as sleeping until the first minute labeled as not sleeping after that.
+
+To evaluate the model, I use RMSE (in hours). It is in the same units as the target, so it is easy to read ("the prediction is off by about X hours"). Compared with MAE, RMSE penalizes large misses more, which fits this problem (being off by 3 hours is much worse than being off by 1 hour three times). R² has no units and is harder to interpret on its own, so I report RMSE.
+
+The features only use information known at the time of prediction, which is when the person goes to bed, and nothing from after falling asleep. The baseline model uses: `phone_use` (phone use in the hour before sleep, quantitative), `bedtime` (hours after 6 pm when sleep starts, quantitative) and `weekend_night` (weekday or weekend, nominal).
+
+In addition, the final model uses each person's usual wake time, computed from their other nights in the training data. This represents a person's habit (e.g., their usual class or work schedule), which could reasonably be known before a given night, although some of those other nights happen after the night being predicted.
+
+---
 
 ## Baseline Model
 
