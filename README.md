@@ -139,7 +139,23 @@ This time, since the p-value (about 0.47) is much above 0.05, I fail to reject t
 
 ## Hypothesis Testing
 
-*Coming soon.*
+I test whether cell phone usage 1 hour before bed is associated with whether the person reports feeling tired the next day (within a 4 hour window after waking up). Cell phone usage is measured by `phone_use` (the mean of `raw_acc:magnitude_stats:std` over the hour before sleep). Nights above the median of all nights count as "high phone use", and the rest count as "low phone use".
+
+**Null Hypothesis:** nights with high phone use within one hour before bed are followed by a "tired" report at the same proportion as nights with low phone use.
+
+**Alternative Hypothesis:** nights with high phone use within one hour before bed are followed by a "tired" report at a greater proportion than nights with low phone use.
+
+The test statistic I use is the proportion of high phone use nights followed by a "tired" report minus the proportion of low phone use nights followed by a "tired" report. Since the alternative has a direction (greater), this is a one-sided test. I run a permutation test with 10,000 shuffles of the high / low labels and use a significance level of 0.05.
+
+These choices fit the question: `tired` is 0/1, so the proportion of "tired" reports in each group is a direct summary of how often people felt tired, and the difference in proportions compares the two groups. The statistic keeps its sign (not an absolute value) because I only expect high phone use to come with more tiredness. A permutation test is used because both groups come from the same set of nights, and under the null the high / low label should not matter, so shuffling it shows what differences happen by chance. Only the 62 nights (from 24 users) that have both a mood report and phone use data can be used.
+
+<iframe src="assets/hypothesis-test.html" width="100%" height="450" frameborder="0"></iframe>
+
+The histogram shows the differences from 10,000 shuffles; the observed difference (red line, about −0.21) is on the left, so almost all shuffled differences are at least as large as it.
+
+Given the results and the plot above, I fail to reject the null hypothesis at the 0.05 level with a p-value of about 0.97. There is no evidence that high phone use before bed is linked with a greater proportion of "tired" reports the next day. In fact, in this particular sample, high-use nights were actually followed by a "tired" report less often (0.32 vs. 0.53). That said, since the test only has 62 nights from 24 users, which is of a relatively small size, this observation should be interpreted with caution.
+
+---
 
 ## Framing a Prediction Problem
 
