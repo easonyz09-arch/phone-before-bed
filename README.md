@@ -9,7 +9,7 @@ by Eason (Yixuan) Zhang
 
 **How does phone use before bed relate to how long people sleep and whether they feel tired the next day?**
 
-Most studies on screen time and sleep ask people how much they used their phones, and from my experience, people are not good at estimating their own screen time. I often feel I only picked up my phone for a few minutes after finishing work, and then it's already 1 am.. In this project, phone use is measured by the phone's own sensors instead, which gives a more objective picture. I am also interested in a case I see in real life: some people sleep enough hours but still feel tired the next day.
+Most studies on screen time and sleep ask people how much they used their phones, and from my experience, people are not good at estimating their own screen time. I often feel I only picked up my phone for a few minutes after finishing work, and then it's already 1 am. In this project, phone use is measured by the phone's own sensors instead, which gives a more objective picture. I am also interested in a case I see in real life: some people sleep enough hours but still feel tired the next day.
 
 The data comes from the **[UCSD ExtraSensory dataset](http://extrasensory.ucsd.edu/)**. 60 people used their own phones (and some also a smartwatch) for about a week in 2015–2016. Every minute, the app recorded about 20 seconds of sensor data and turned it into summary features. People also labeled what they were doing, such as sleeping, and could optionally report their mood.
 
@@ -193,7 +193,7 @@ The baseline does not know whose night it is, but sleep is strongly shaped by ea
 
 To avoid using the answer to predict, the usual wake time comes from training nights only. For a training night, it is the mean wake time of the same user's other training nights; for a test night, it is the mean of that user's training nights. The user with no other training night would get the overall training mean.
 
-I also log-transformed `phone_use` with a `FunctionTransformer`. As shown in Step 2, phone use is very right-skewed, so the log spreads out the small values and stops a few extreme nights from pulling the linear model too much. `bedtime` and `expected_sleep` are standardized with `StandardScaler`. This does not change a linear model's predictions or RMSE; it only puts their coefficients on the same scale so they can be compared.
+I also log-transformed `phone_use` with a `FunctionTransformer`. As shown in the EDA, phone use is very right-skewed, so the log spreads out the small values and stops a few extreme nights from pulling the linear model too much. `bedtime` and `expected_sleep` are standardized with `StandardScaler`. This does not change a linear model's predictions or RMSE; it only puts their coefficients on the same scale so they can be compared.
 
 Before settling on these, I also tried the person's average sleep length (cross-validation RMSE 1.63 hours vs. 1.61 for `expected_sleep`), a "late bedtime" feature (a `Binarizer` on `bedtime`) and the phone type. None of them did better in cross-validation, so I kept the simpler model. The train/test split is the same as the baseline (0.75 / 0.25, `random_state=1`), so both models are evaluated on the same test nights.
 
@@ -219,12 +219,12 @@ The decision trees show the usual bias–variance pattern in the plot above. As 
 ### Limitations
 
 A few things limit how far these results can be trusted:
-- **Nights with little recorded data are kept (Step 2).** If the phone stopped recording during the night, the wake time is the first "awake" label after it starts again, which may be later than when the person actually woke up.
-- **The usual wake time uses other nights of the same person, including later ones.** Some of these nights happen after the night being predicted, so strictly speaking not all of this information is known at the time of prediction (see Step 5).
+- **Nights with little recorded data are kept (see Data Cleaning).** If the phone stopped recording during the night, the wake time is the first "awake" label after it starts again, which may be later than when the person actually woke up.
+- **The usual wake time uses other nights of the same person, including later ones.** Some of these nights happen after the night being predicted, so strictly speaking not all of this information is known at the time of prediction (see Framing a Prediction Problem).
 - **Leakage inside cross-validation.** The usual wake time behind `expected_sleep` is computed once on the whole training set, before `GridSearchCV`. So during cross-validation, a training night's `expected_sleep` can use the wake times of the same person's nights in the validation fold. This makes the validation RMSE a bit too optimistic. The test RMSE is not affected, because test nights only use training nights.
 - **The same people are in the training and test sets.** The split is random by night, so most people in the test set also have nights in the training set. The test RMSE of 1.29 hours measures how well the model predicts more nights of people it has already seen, not nights of a new person. `expected_sleep` works largely because of this.
-- **The model results are sensitive to how nights are defined.** With only about 50 test nights, changing the cleaning rules (e.g., only keeping nights that start after 9 pm, or that last at least 6 hours) changes which model cross-validation picks and moves the test RMSE by up to about 0.25 hours. The hypothesis test in Step 4 is stable under these changes (p-value 0.96–0.99).
-- **Nights are not independent.** Nights from the same person tend to be similar, but the permutation tests in Steps 3, 4 and 8 shuffle nights as if they were independent, so their p-values may be somewhat off.
+- **The model results are sensitive to how nights are defined.** With only about 50 test nights, changing the cleaning rules (e.g., only keeping nights that start after 9 pm, or that last at least 6 hours) changes which model cross-validation picks and moves the test RMSE by up to about 0.25 hours. The hypothesis test on tiredness is stable under these changes (p-value 0.96–0.99).
+- **Nights are not independent.** Nights from the same person tend to be similar, but the permutation tests in the missingness, hypothesis testing and fairness sections shuffle nights as if they were independent, so their p-values may be somewhat off.
 - **Sleep and tiredness are self-reported.** Sleep length comes from the user's own sleep labels, not from a precise measurement.
 
 ---
@@ -237,7 +237,7 @@ Finally, I check whether the final model works equally well for iPhone and Andro
 
 **Alternative Hypothesis:** the model is unfair. Its RMSE differs between iPhone and Android nights.
 
-The test statistic I use is the absolute difference in RMSE, |RMSE(iPhone) − RMSE(Android)|, since I do not expect the model to be worse for one specific group in advance. I run a permutation test with 10,000 shuffles of the phone type labels among test nights and use a significance level of 0.05.
+The test statistic I use is the absolute difference in RMSE, i.e. the absolute value of RMSE(iPhone) − RMSE(Android), since I do not expect the model to be worse for one specific group in advance. I run a permutation test with 10,000 shuffles of the phone type labels among test nights and use a significance level of 0.05.
 
 <iframe src="assets/fairness-test.html" width="100%" height="450" frameborder="0"></iframe>
 
