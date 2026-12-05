@@ -9,7 +9,7 @@ by Eason (Yixuan) Zhang
 
 **How does phone use before bed relate to how long people sleep and whether they feel tired the next day?**
 
-Most studies on screen time and sleep ask people how much they used their phones, and people are not good at estimating their own screen time. I often feel I only picked up my phone for a few minutes after finishing work, and then it's already 1 am. In this project, phone use is measured by the phone's own sensors instead, which gives a more objective picture. I am also interested in a case I see in real life: some people sleep enough hours but still feel tired the next day.
+Most studies on screen time and sleep ask people how much they used their phones, and from my experience, people are not good at estimating their own screen time. I often feel I only picked up my phone for a few minutes after finishing work, and then it's already 1 am.. In this project, phone use is measured by the phone's own sensors instead, which gives a more objective picture. I am also interested in a case I see in real life: some people sleep enough hours but still feel tired the next day.
 
 The data comes from the **[UCSD ExtraSensory dataset](http://extrasensory.ucsd.edu/)**. 60 people used their own phones (and some also a smartwatch) for about a week in 2015–2016. Every minute, the app recorded about 20 seconds of sensor data and turned it into summary features. People also labeled what they were doing, such as sleeping, and could optionally report their mood.
 
@@ -171,7 +171,19 @@ In addition, the final model uses each person's usual wake time, computed from t
 
 ## Baseline Model
 
-*Coming soon.*
+For the baseline, I put the three features from the previous step into one `sklearn` Pipeline with a `LinearRegression` model. Two of them are quantitative (`phone_use` and `bedtime`), so they go into the model unchanged. The other one is nominal (`weekend_night`), so I one-hot encode it with `OneHotEncoder(drop='first')`, dropping one column to avoid multicollinearity with the intercept. There are no ordinal features.
+
+I split the nights into a 75% training set and a 25% test set, fit the model on the training set, and report its RMSE on both sets. To see whether the model learns anything at all, I also compare it with a constant model that always predicts the average sleep length of the training set.
+
+| | RMSE (hours) |
+|:--|--:|
+| Baseline, training set | 1.78 |
+| Baseline, test set | 1.49 |
+| Constant model (training mean), test set | 1.56 |
+
+The baseline is not a good model. Its test RMSE (1.49 hours) is only slightly lower than always predicting the average sleep length (1.56 hours), which means these three features explain very little of how long people sleep. Its train RMSE (1.78) is not lower than its test RMSE, so the model is not overfitting; it is more likely too simple. This matches the EDA: bedtime is only weakly related to sleep length (correlation about −0.22), and phone use barely relates to it at all. So in the final model, I add a feature that describes each person's usual sleep schedule.
+
+---
 
 ## Final Model
 
