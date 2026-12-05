@@ -107,7 +107,35 @@ From the pivot table, it can be observed that on weekdays, sleep gets shorter th
 
 ## Assessment of Missingness
 
-*Coming soon.*
+### NMAR analysis
+
+NMAR means the missingness depends on the missing value itself. In the cleaned dataset, `tired` is missing on 149 of 215 nights. I think the missingness of `tired` could be **NMAR** because reporting a mood was optional, and whether someone reports a mood may depend on the mood itself. It's possible that a person who wakes up exhausted or in a bad mood may not bother to open the app and report it, while someone who feels ok might do so. In this case, whether the mood is missing depends on the missing value itself (how tired the person feels). However, since `tired` only counts reports within 4 hours after waking, the missingness could also merely represent that the user reported nothing in that window.
+
+To make it closer to MAR, I would need data that explains why people skip reports, e.g., how often each user was reminded by the app or a survey of individual users' mood-reporting habits (whether they would tend to report or not report in a certain mood).
+
+### Missingness dependency
+
+I ran permutation tests on the missingness of `tired`, with test statistic = absolute difference between the mean of the tested column (`brightness` / `sleep_hours`) on nights where `tired` is missing and on nights where it is not, using 10,000 shuffles for each test and a significance level of 0.05.
+
+**`tired` missingness vs. screen brightness before bed** (iPhone nights only, since brightness is only recorded on iPhones)
+
+- Null Hypothesis: the distribution of `brightness` is the same whether or not `tired` is missing.
+- Alternative Hypothesis: the distribution of `brightness` is different.
+
+<iframe src="assets/missingness-brightness.html" width="100%" height="450" frameborder="0"></iframe>
+
+The histogram shows the differences from 10,000 random shuffles; the observed difference (red line, about 0.14) is far in the right tail, with a p-value of about 0.002.
+
+Since the p-value is below 0.05, I reject the null hypothesis. This suggests that the missingness of `tired` depends on screen brightness before bed. Specifically, nights with no mood report the next morning had brighter screens in the hour before sleep (0.34 vs. 0.20). Note that some users contribute several nights while some never reported a mood, so this difference may partly reflect differences between users rather than between nights. This matters for my question because the tiredness analysis can only use nights with a mood report, and those nights may have systematically different phone use before bed than the nights without one.
+
+**`tired` missingness vs. sleep length**
+
+- Null Hypothesis: the distribution of `sleep_hours` is the same whether or not `tired` is missing.
+- Alternative Hypothesis: the distribution of `sleep_hours` is different.
+
+This time, since the p-value (about 0.47) is much above 0.05, I fail to reject the null hypothesis. This suggests that the missingness of `tired` does not depend on sleep length. Nights with and without a mood report have similar average sleep length (8.24 vs. 8.05 hours).
+
+---
 
 ## Hypothesis Testing
 
