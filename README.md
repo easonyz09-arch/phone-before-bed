@@ -81,62 +81,27 @@ The first rows of the cleaned DataFrame (one row per night; `uuid` shortened, `s
 
 ### Univariate analysis
 
-<iframe src="assets/sleep-length-hist.html" width="100%" height="450" frameborder="0"></iframe>
-
-From the histogram above, it can be observed that sleep length is roughly bell-shaped with center at around 8 hours (median = 8.13). Most nights are between 7.2 and 9.3 hours.
-
-<iframe src="assets/phone-use-hist.html" width="100%" height="450" frameborder="0"></iframe>
-
-I'm also interested in the distribution of phone acceleration magnitude. After plotting the histogram, it can be observed that phone use before bed has a long right tail. On most nights the phone barely moves in the hour before sleep, and on a few nights it moves a lot (up to about 0.35). Because almost all nights are squeezed into the first few bars, this plot doesn't show much information about the differences between most nights. Therefore, I decided to plot a histogram with all data logged (which spreads out the small values, so the differences between most nights become visible).
-
-Note that mean std of acceleration magnitude only measures how much the phone moves, not screen time (so it's possible that a phone held still while watching a video would also have a low value).
-
 <iframe src="assets/phone-use-hist-log10.html" width="100%" height="450" frameborder="0"></iframe>
 
-It can be observed that after taking log10, the distribution is approximately symmetric and bell-shaped. On the x-axis, −3 means 0.001, −2 means 0.01 and −1 means 0.1. The middle half of nights falls between about 0.008 and 0.029, so even the "low" nights differ by several times from each other, which the raw plot cannot show. This is also why the final model uses `log(phone_use)`, to ensure a few extreme nights do not pull a linear model too much.
+Phone use before bed has a long right tail, so it is plotted on a log10 scale (−2 means 0.01). On this scale the distribution is roughly bell-shaped, and the middle half of nights falls between about 0.008 and 0.029. This is also why the final model uses `log(phone_use)`.
 
 ### Bivariate analysis
 
-<iframe src="assets/sleep-by-hour.html" width="100%" height="450" frameborder="0"></iframe>
-
-From the line graph above, it can be observed that sleep labels follow a clear daily rhythm. The proportion of labeled minutes marked sleeping reaches the peak at around 4 am (with proportion about 0.9) and drops to close to 0 during the daytime. The share is pooled over all labeled minutes, so users who labeled more minutes are weighted more; averaging per user first gives almost the same curve.
-
-<iframe src="assets/bedtime-vs-sleep.html" width="100%" height="450" frameborder="0"></iframe>
-
-From the scatter plot above and the correlation coefficient, it can be seen that later bedtimes go with somewhat shorter sleep; however, this relationship is weak (correlation about −0.22), which is illustrated by the fact that the scatter plot is mostly a cloud with a slight downward slope.
-
-Now I want to explore the question I care about the most, which is whether phone use before bed is related to people's sleep lengths. To do this, I group nights into 4 equal-size groups from low phone use before bed to high phone use before bed, then draw the box plot.
-
 <iframe src="assets/sleep-by-phone-quartile.html" width="100%" height="450" frameborder="0"></iframe>
 
-| phone_use_quartile   |   mean |   median |   count |
-|:---------------------|-------:|---------:|--------:|
-| Q1 (lowest)          |   7.84 |     7.73 |      51 |
-| Q2                   |   7.91 |     7.99 |      50 |
-| Q3                   |   8.38 |     8.28 |      50 |
-| Q4 (highest)         |   8.26 |     8.34 |      50 |
-
-From the graph and the table above, it can be seen that nights with more phone use before bed do not have shorter sleep. In fact, the two highest quartiles sleep slightly longer (about 8.3 hours vs. about 7.8 hours in the lowest quartile). Again, the limitation here is that phone movement before bed doesn't necessarily mean screen time. For example, the phone may also move while someone gets ready for bed.
+I split nights into 4 equal-size groups by phone use. Nights with more phone use before bed do not have shorter sleep; the two highest quartiles even sleep slightly longer (about 8.3 hours vs. about 7.8 hours in the lowest quartile).
 
 ### Interesting aggregates
 
-**Mean sleep length (hours) by bedtime group and weekday / weekend night:**
+Mean sleep length (hours) by bedtime and weekday / weekend night, with the number of nights in parentheses:
 
-| bedtime_group   |   weekday |   weekend |
-|:----------------|----------:|----------:|
-| before 11 pm    |      8.4  |      8.29 |
-| 11 pm to 1 am   |      8.04 |      8.68 |
-| after 1 am      |      6.85 |      7.9  |
+| bedtime_group | weekday | weekend |
+|:--|--:|--:|
+| before 11 pm | 8.40 (47) | 8.29 (8) |
+| 11 pm to 1 am | 8.04 (95) | 8.68 (34) |
+| after 1 am | 6.85 (21) | 7.90 (10) |
 
-**Number of nights in each cell of the table above:**
-
-| bedtime_group   |   weekday |   weekend |
-|:----------------|----------:|----------:|
-| before 11 pm    |        47 |         8 |
-| 11 pm to 1 am   |        95 |        34 |
-| after 1 am      |        21 |        10 |
-
-From the first pivot table, it can be observed that on weekdays, sleep gets shorter the later people go to bed. In comparison, on weekend nights, going to bed between 11 pm and 1 am still gives long sleep, likely because people can sleep in. Since the weekend groups are small (seen in the second pivot table), these differences may arise by chance.
+From the pivot table, it can be observed that on weekdays, sleep gets shorter the later people go to bed. In comparison, on weekend nights, going to bed between 11 pm and 1 am still gives long sleep, likely because people can sleep in. Since the weekend groups are small, these differences may arise by chance.
 
 ---
 
