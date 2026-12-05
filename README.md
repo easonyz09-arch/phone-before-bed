@@ -187,13 +187,63 @@ The baseline is not a good model. Its test RMSE (1.49 hours) is only slightly lo
 
 ## Final Model
 
-*Coming soon.*
+### New features
+
+The baseline does not know whose night it is, but sleep is strongly shaped by each person's routine. Most people have to get up at a similar time every day (e.g., for class, work, or habit), so going to bed later mostly means sleeping less, and the usual wake time differs from person to person. Based on this, I added `expected_sleep`: how long the person would sleep tonight if they woke up at their usual time, i.e. their usual wake time minus tonight's bedtime. Wake time is written like `bedtime`, as hours after 6 pm.
+
+To avoid using the answer to predict, the usual wake time comes from training nights only. For a training night, it is the mean wake time of the same user's other training nights; for a test night, it is the mean of that user's training nights. The user with no other training night would get the overall training mean.
+
+I also log-transformed `phone_use` with a `FunctionTransformer`. As shown in Step 2, phone use is very right-skewed, so the log spreads out the small values and stops a few extreme nights from pulling the linear model too much. `bedtime` and `expected_sleep` are standardized with `StandardScaler`. This does not change a linear model's predictions or RMSE; it only puts their coefficients on the same scale so they can be compared.
+
+Before settling on these, I also tried the person's average sleep length (cross-validation RMSE 1.63 hours vs. 1.61 for `expected_sleep`), a "late bedtime" feature (a `Binarizer` on `bedtime`) and the phone type. None of them did better in cross-validation, so I kept the simpler model. The train/test split is the same as the baseline (0.75 / 0.25, `random_state=1`), so both models are evaluated on the same test nights.
+
+### Hyperparameters and model choice
+
+Instead of tuning only one kind of model, I let cross-validation choose both the type of model and, for decision trees, the `max_depth`. Linear regression assumes each feature changes sleep length by a fixed amount, while a `DecisionTreeRegressor` can capture non-linear patterns (for example, very late bedtimes). However, deeper trees can overfit with only about 150 training nights. `max_depth` controls this trade-off, so it is the hyperparameter I tune (from 1 to 10).
+
+I use `GridSearchCV` with 5-fold cross-validation on the training set. It picks the option with the lowest average validation RMSE and then refits it on the whole training set.
+
+<iframe src="assets/model-depth.html" width="100%" height="450" frameborder="0"></iframe>
+
+| | Baseline | Final model |
+|:--|--:|--:|
+| Training RMSE (hours) | 1.78 | 1.57 |
+| Test RMSE (hours) | 1.49 | 1.29 |
+
+Cross-validation picks linear regression (validation RMSE about 1.61 hours, while the best decision tree, depth 1, has 1.72). The final model's test RMSE is about 1.29 hours, down from 1.49 for the baseline (always predicting the training mean gives 1.56).
+
+The coefficients show where the improvement comes from. `expected_sleep` has by far the largest coefficient (about +0.98 hours per standard deviation): knowing when this person usually gets up, plus when they go to bed tonight, says much more about tonight's sleep than bedtime alone. Once `expected_sleep` is in the model, `bedtime` itself has a small coefficient (+0.15), because most of the information in `bedtime` is already contained in `expected_sleep`. Weekend nights are about 0.67 hours longer, probably because people can sleep in. `log(phone_use)` has a coefficient close to 0, which matches the EDA: in this data, phone movement before bed tells little about how long people sleep.
+
+The decision trees show the usual bias–variance pattern in the plot above. As `max_depth` grows, training RMSE falls from 1.60 to 0.34 hours, while validation RMSE rises from 1.72 to 2.27. With about 150 training nights, deeper trees memorize noise instead of learning patterns that carry over to new nights.
+
+### Limitations
+
+A few things limit how far these results can be trusted:
+- **Nights with little recorded data are kept (Step 2).** If the phone stopped recording during the night, the wake time is the first "awake" label after it starts again, which may be later than when the person actually woke up.
+- **The usual wake time uses other nights of the same person, including later ones.** Some of these nights happen after the night being predicted, so strictly speaking not all of this information is known at the time of prediction (see Step 5).
+- **Leakage inside cross-validation.** The usual wake time behind `expected_sleep` is computed once on the whole training set, before `GridSearchCV`. So during cross-validation, a training night's `expected_sleep` can use the wake times of the same person's nights in the validation fold. This makes the validation RMSE a bit too optimistic. The test RMSE is not affected, because test nights only use training nights.
+- **The same people are in the training and test sets.** The split is random by night, so most people in the test set also have nights in the training set. The test RMSE of 1.29 hours measures how well the model predicts more nights of people it has already seen, not nights of a new person. `expected_sleep` works largely because of this.
+- **The model results are sensitive to how nights are defined.** With only about 50 test nights, changing the cleaning rules (e.g., only keeping nights that start after 9 pm, or that last at least 6 hours) changes which model cross-validation picks and moves the test RMSE by up to about 0.25 hours. The hypothesis test in Step 4 is stable under these changes (p-value 0.96–0.99).
+- **Nights are not independent.** Nights from the same person tend to be similar, but the permutation tests in Steps 3, 4 and 8 shuffle nights as if they were independent, so their p-values may be somewhat off.
+- **Sleep and tiredness are self-reported.** Sleep length comes from the user's own sleep labels, not from a precise measurement.
+
+---
 
 ## Fairness Analysis
 
-*Coming soon.*
+Finally, I check whether the final model works equally well for iPhone and Android users. The two phone types record sensors differently (for example, only iPhones record screen brightness), so the model might fit one group better than the other. Group X is the test nights from iPhone users and group Y is the test nights from Android users. Since this is a regression model, I use RMSE as the evaluation metric.
+
+**Null Hypothesis:** the model is fair. Its RMSE for iPhone and Android nights is roughly the same, and any difference is due to random chance.
+
+**Alternative Hypothesis:** the model is unfair. Its RMSE differs between iPhone and Android nights.
+
+The test statistic I use is the absolute difference in RMSE, |RMSE(iPhone) − RMSE(Android)|, since I do not expect the model to be worse for one specific group in advance. I run a permutation test with 10,000 shuffles of the phone type labels among test nights and use a significance level of 0.05.
+
+<iframe src="assets/fairness-test.html" width="100%" height="450" frameborder="0"></iframe>
+
+The model's error is a little larger for iPhone nights (RMSE about 1.34 hours) than for Android nights (about 1.23 hours). However, with a p-value of about 0.64, I fail to reject the null hypothesis at the 0.05 level, so there is no evidence that the model is unfair across phone types. That said, the test set is small (28 iPhone nights and 23 Android nights), so a real but small difference could be missed.
 
 
 
 
-The project was last updated 26/12/02
+The project was last updated 26/12/04
